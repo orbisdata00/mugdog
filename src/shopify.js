@@ -1,5 +1,6 @@
 const API_VERSION = '2026-10'
 const PAGE_SIZE = 25
+const EXCLUDED_PRODUCT_TERMS = /stranger\s*things|hawkins|upside\s*down|be an eleven|steve harrington/i
 const CART_CREATE_MUTATION = `mutation CreateCart($input: CartInput!) {
   cartCreate(input: $input) {
     cart {
@@ -34,6 +35,7 @@ const PRODUCTS_QUERY = `query Products($first: Int!, $after: String) {
       handle
       title
       description
+      descriptionHtml
       productType
       tags
       availableForSale
@@ -81,6 +83,7 @@ function mapProduct(product) {
     h: product.handle,
     t: product.title,
     d: product.description || '',
+    dh: product.descriptionHtml || '',
     type,
     cat: type,
     tags: product.tags,
@@ -120,7 +123,14 @@ export async function fetchShopifyProducts() {
     }
 
     const { nodes, pageInfo } = result.data.products
-    allProducts.push(...nodes.map(mapProduct))
+    allProducts.push(...nodes
+      .filter(product => !EXCLUDED_PRODUCT_TERMS.test([
+        product.handle,
+        product.title,
+        product.description,
+        ...product.tags,
+      ].join(' ')))
+      .map(mapProduct))
     after = pageInfo.hasNextPage ? pageInfo.endCursor : null
   } while (after)
 

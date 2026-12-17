@@ -11,9 +11,11 @@ def num(s):
     try: return float(s)
     except: return None
 out = []
+excluded_brand = re.compile(r'stranger\s*things|hawkins|upside\s*down|be an eleven|steve harrington', re.I)
 for handle, rs in P.items():
     f = rs[0]
     if f['Status'] != 'active': continue
+    if excluded_brand.search(' '.join((handle, f['Title'], f['Body (HTML)'], f['Tags']))): continue
     imgs = sorted({(int(r['Image Position'] or 0), r['Image Src']) for r in rs if r['Image Src']})
     images = [u for _, u in imgs]
     if not images: continue

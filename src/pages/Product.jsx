@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import DOMPurify from 'dompurify'
 import { collections, money, discount, thumb } from '../store.js'
 import { useStoreData } from '../store-context.jsx'
 import { useCart } from '../cart.jsx'
@@ -31,7 +32,9 @@ export default function Product() {
           <button className="btn outline block" disabled={p.sold} onClick={() => add(p.h, vname, qty)}>Buy Now</button>
         </div>
         <div className="acc">
-          <details open><summary>Description</summary>{lines.map((l, n) => <p key={n}>{l}</p>)}</details>
+          <details open><summary>Description</summary>{p.dh
+            ? <div className="rte" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(p.dh) }} />
+            : lines.map((l, n) => <p key={n}>{l}</p>)}</details>
           <details><summary>Shipping & delivery</summary><p>Same-day delivery available in Jaipur. Pan-India shipping in 4–7 business days.</p></details>
           <details><summary>Care instructions</summary><p>Hand wash recommended for the longest-lasting print. Not recommended for harsh scrubbing.</p></details>
         </div>

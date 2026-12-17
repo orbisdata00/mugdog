@@ -1,5 +1,5 @@
 const API_VERSION = '2026-10'
-const PAGE_SIZE = 25
+const PAGE_SIZE = 250
 const EXCLUDED_PRODUCT_TERMS = /stranger\s*things|hawkins|upside\s*down|be an eleven|steve harrington/i
 const CART_CREATE_MUTATION = `mutation CreateCart($input: CartInput!) {
   cartCreate(input: $input) {
@@ -16,8 +16,8 @@ function getStorefrontConfig() {
   const domain = import.meta.env.VITE_SHOPIFY_STORE_DOMAIN?.trim()
   const token = import.meta.env.VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN?.trim()
 
-  if (!domain || !token) {
-    throw new Error('Shopify checkout is not configured. Set the store domain and public Storefront API token.')
+  if (!domain) {
+    throw new Error('Shopify checkout is not configured. Set the store domain.')
   }
   if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$/.test(domain)) {
     throw new Error('The Shopify store domain must use the format your-store.myshopify.com.')
@@ -29,7 +29,7 @@ function getStorefrontConfig() {
   }
 }
 
-const PRODUCTS_QUERY = `query Products($first: Int!, $after: String) {
+const productsQuery = includeTags => `query Products($first: Int!, $after: String) {
   products(first: $first, after: $after) {
     nodes {
       handle
@@ -37,7 +37,7 @@ const PRODUCTS_QUERY = `query Products($first: Int!, $after: String) {
       description
       descriptionHtml
       productType
-      tags
+      ${includeTags ? 'tags' : ''}
       availableForSale
       images(first: 10) {
         nodes {
@@ -66,6 +66,16 @@ const PRODUCTS_QUERY = `query Products($first: Int!, $after: String) {
   }
 }`
 
+async function storefrontRequest(endpoint, query, variables, token) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (token) headers['X-Shopify-Storefront-Access-Token'] = token
+  return fetch(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ query, variables }),
+  })
+}
+
 function mapProduct(product) {
   const variants = product.variants.nodes.map(variant => ({
     id: variant.id,
@@ -86,7 +96,7 @@ function mapProduct(product) {
     dh: product.descriptionHtml || '',
     type,
     cat: type,
-    tags: product.tags,
+    tags: product.tags || [],
     img: product.images.nodes.map(image => image.url),
     price: Math.min(...prices),
     compare: comparePrices.length ? Math.min(...comparePrices) : null,
@@ -102,14 +112,11 @@ export async function fetchShopifyProducts() {
   let after = null
 
   do {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Shopify-Storefront-Access-Token': token,
-      },
-      body: JSON.stringify({ query: PRODUCTS_QUERY, variables: { first: PAGE_SIZE, after } }),
-    })
+    const variables = { first: PAGE_SIZE, after }
+    let response = await storefrontRequest(endpoint, productsQuery(Boolean(token)), variables, token)
+    if (response.status === 401 && token) {
+      response = await storefrontRequest(endpoint, productsQuery(false), variables, null)
+    }
     if (!response.ok) {
       throw new Error(`Shopify request failed (${response.status}). Check the store domain and Storefront API access.`)
     }
@@ -128,7 +135,7 @@ export async function fetchShopifyProducts() {
         product.handle,
         product.title,
         product.description,
-        ...product.tags,
+        ...(product.tags || []),
       ].join(' ')))
       .map(mapProduct))
     after = pageInfo.hasNextPage ? pageInfo.endCursor : null
@@ -146,24 +153,18 @@ export async function createShopifyCheckout(lines) {
   }
 
   const { endpoint, token } = getStorefrontConfig()
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Shopify-Storefront-Access-Token': token,
+  const variables = {
+    input: {
+      lines: lines.map(line => ({
+        merchandiseId: line.variantId,
+        quantity: line.qty,
+      })),
     },
-    body: JSON.stringify({
-      query: CART_CREATE_MUTATION,
-      variables: {
-        input: {
-          lines: lines.map(line => ({
-            merchandiseId: line.variantId,
-            quantity: line.qty,
-          })),
-        },
-      },
-    }),
-  })
+  }
+  let response = await storefrontRequest(endpoint, CART_CREATE_MUTATION, variables, token)
+  if (response.status === 401 && token) {
+    response = await storefrontRequest(endpoint, CART_CREATE_MUTATION, variables, null)
+  }
 
   if (!response.ok) {
     throw new Error(`Shopify checkout request failed (${response.status}). Please try again.`)

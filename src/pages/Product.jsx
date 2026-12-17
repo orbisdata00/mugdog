@@ -6,9 +6,10 @@ import { useStoreData } from '../store-context.jsx'
 import { useCart } from '../cart.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 export default function Product() {
-  const { handle } = useParams(); const { products, byHandle } = useStoreData(); const p = byHandle[handle]; const { add } = useCart()
+  const { handle } = useParams(); const { products, byHandle, loading } = useStoreData(); const p = byHandle[handle]; const { add } = useCart()
   const [img, setImg] = useState(0); const [vi, setVi] = useState(0); const [qty, setQty] = useState(1)
   useEffect(() => { setImg(0); setVi(0); setQty(1); window.scrollTo(0, 0) }, [handle])
+  if (!p && loading) return null
   if (!p) return <div className="wrap empty">Product not found. <Link className="link-u" to="/collections/all">Shop all</Link></div>
   const v = p.v[vi]; const price = v?.price ?? p.price; const compare = v?.compare ?? p.compare
   const vname = v?.name || 'Default Title'

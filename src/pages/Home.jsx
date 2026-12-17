@@ -21,7 +21,16 @@ export default function Home() {
   const [activeHero, setActiveHero] = useState(0)
   const [heroMuted, setHeroMuted] = useState(true)
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 700px)').matches)
-  const { products } = useStoreData()
+  const { products, shopifyCollections, newArrivals } = useStoreData()
+  const homeCategories = [
+    ...cats.map(handle => ({
+      handle,
+      title: shopifyCollections.find(item => item.handle === handle)?.title || collections[handle].title,
+    })),
+    ...shopifyCollections
+      .filter(item => !Object.hasOwn(collections, item.handle))
+      .map(item => ({ handle: item.handle, title: item.title })),
+  ]
   const beer = inCollection(products, 'beer-mugs').filter(p => !p.sold).slice(0, 8)
   const tote = inCollection(products, 'tote-bags').filter(p => !p.sold).slice(0, 8)
   const mosaic = inCollection(products, 'mugs').filter(p => !p.sold).slice(40, 52)
@@ -67,8 +76,15 @@ export default function Home() {
 
     <section className="section"><div className="wrap">
       <div className="sec-head"><h2>Shop by Category</h2></div>
-      <Carousel className="cats">{cats.map(s => <Link key={s} className="cat" to={'/collections/' + s}><img loading="lazy" src={thumb(coverOf(products, s), 240)} alt="" />{collections[s].title}</Link>)}</Carousel>
+      <Carousel className="cats">{homeCategories.map(category => <Link key={category.handle} className="cat" to={'/collections/' + category.handle}><img loading="lazy" src={thumb(coverOf(products, category.handle, shopifyCollections), 240)} alt="" />{category.title}</Link>)}</Carousel>
     </div></section>
+
+    {newArrivals && <section className="section" style={{ paddingTop: 0 }}><div className="wrap">
+      <div className="sec-head"><h2>New Arrivals</h2><Link className="link-u" to={'/collections/' + newArrivals.handle}>View all products</Link></div>
+      {newArrivals.products.length
+        ? <div className="grid">{newArrivals.products.map(product => <ProductCard key={product.h} p={product} />)}</div>
+        : <div className="empty">No new arrivals available right now.</div>}
+    </div></section>}
 
     <section className="section" style={{ paddingTop: 0 }}><div className="wrap">
       <div className="sec-head"><h2>Beer Mugs</h2><Link className="link-u" to="/collections/beer-mugs">View all products</Link></div>

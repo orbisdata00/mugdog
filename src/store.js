@@ -29,8 +29,18 @@ export const collections = {
   'under-499':    { title: 'Gifts Under ₹499', test: p => p.price <= 499 },
   'christmas':    { title: 'Christmas', test: p => has(p, 'christmas') },
 }
-export const inCollection = (products, slug) => products.filter((collections[slug] || collections.all).test)
-export const coverOf = (products, slug) => (inCollection(products, slug).find(p => !p.sold) || inCollection(products, slug)[0])?.img[0]
+export const inCollection = (products, slug, shopifyCollections = []) => {
+  if (shopifyCollections.some(item => item.handle === slug)) {
+    return products.filter(product => product.collections?.includes(slug))
+  }
+  const collection = collections[slug]
+  if (collection) return products.filter(collection.test)
+  return products
+}
+export const coverOf = (products, slug, shopifyCollections = []) => {
+  const items = inCollection(products, slug, shopifyCollections)
+  return (items.find(product => !product.sold) || items[0])?.img[0]
+}
 export const money = n => STORE.currency + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 })
 export const discount = p => p.compare ? Math.round((1 - p.price / p.compare) * 100) : 0
 export const thumb = (u, w = 600) => u ? u + (u.includes('?') ? '&' : '?') + 'width=' + w : u

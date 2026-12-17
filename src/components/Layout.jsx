@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { STORE, collections } from '../store.js'
 import { useCart } from '../cart.jsx'
+import { useStoreData } from '../store-context.jsx'
 import CartDrawer from './CartDrawer.jsx'
 import logo from '../../Untitled-1_logo_1_200x__2_-removebg-preview.avif'
 
@@ -10,7 +11,10 @@ export function Logo() { return <Link to="/" className="logo"><img src={logo} al
 
 export function Header() {
   const nav = useNavigate(); const { count, total, setOpen } = useCart()
+  const { shopifyCollections } = useStoreData()
   const [q, setQ] = useState(''); const [menu, setMenu] = useState(false)
+  const categoryHandles = ['mugs', 'beer-mugs', 'tote-bags', 'combos', 'bar-set']
+  const extraCollections = shopifyCollections.filter(item => !Object.hasOwn(collections, item.handle))
   const go = e => { e.preventDefault(); if (q.trim()) { nav('/search?q=' + encodeURIComponent(q.trim())); setMenu(false) } }
   return (<>
     <div className="announce">{STORE.announcement}</div>
@@ -35,7 +39,10 @@ export function Header() {
           <div className="dd"><span>Gifts By Occasion ▾</span>
             <div className="menu">{occasions.map(s => <Link key={s} to={'/collections/' + s}>{collections[s].title}</Link>)}</div></div>
           <div className="dd"><span>Categories ▾</span>
-            <div className="menu">{['mugs', 'beer-mugs', 'tote-bags', 'combos', 'bar-set'].map(s => <Link key={s} to={'/collections/' + s}>{collections[s].title}</Link>)}</div></div>
+            <div className="menu">
+              {categoryHandles.map(s => <Link key={s} to={'/collections/' + s}>{shopifyCollections.find(item => item.handle === s)?.title || collections[s].title}</Link>)}
+              {extraCollections.map(item => <Link key={item.handle} to={'/collections/' + item.handle}>{item.title}</Link>)}
+            </div></div>
           <NavLink to="/collections/all">Shop All</NavLink>
           <NavLink to="/page/about">About Us</NavLink>
           <NavLink to="/page/contact">Contact Us</NavLink>

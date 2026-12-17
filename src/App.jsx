@@ -7,11 +7,11 @@ import Product from './pages/Product.jsx'
 import Info from './pages/Info.jsx'
 import { useStoreData } from './store-context.jsx'
 export default function App() {
-  const { loading, error, retry } = useStoreData()
-  if (loading) return <div className="wrap empty" role="status">Loading Mugdog...</div>
-  if (error) return <div className="wrap empty" role="alert">{error} <button className="btn" onClick={retry}>Try again</button></div>
+  const { products, error, retry } = useStoreData()
+  if (error && !products.length) return <div className="wrap empty" role="alert">{error} <button className="btn" onClick={retry}>Try again</button></div>
   return (<>
     <Header />
+    {error && <div className="wrap empty" role="alert">{error} <button className="btn" onClick={retry}>Try again</button></div>}
     <main>
       <Routes>
         <Route path="/" element={<Home />} />

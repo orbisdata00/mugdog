@@ -22,6 +22,7 @@ export default function Home() {
   const [heroMuted, setHeroMuted] = useState(false)
   const [heroPlaying, setHeroPlaying] = useState(false)
   const heroVideoRef = useRef(null)
+  const heroVideoPassRef = useRef(0)
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 700px)').matches)
   const { products, shopifyCollections, newArrivals } = useStoreData()
   const homeCategories = [
@@ -49,7 +50,6 @@ export default function Home() {
     const video = heroVideoRef.current
     if (!video) return
 
-    video.muted = false
     video.play().catch(() => {
       video.muted = true
       setHeroMuted(true)
@@ -60,6 +60,7 @@ export default function Home() {
   }, [activeHero, isMobile])
 
   useEffect(() => {
+    if (activeHero === 0) return
     const timer = window.setTimeout(() => {
       setActiveHero(index => (index + 1) % 2)
     }, isMobile ? 8000 : 10000)
@@ -67,6 +68,24 @@ export default function Home() {
   }, [activeHero, isMobile])
 
   const showHero = index => setActiveHero((index + 2) % 2)
+  const handleHeroVideoEnded = () => {
+    const video = heroVideoRef.current
+    if (!video) return
+
+    if (heroVideoPassRef.current === 0) {
+      heroVideoPassRef.current = 1
+      video.currentTime = 0
+      video.muted = true
+      setHeroMuted(true)
+      video.play().catch(error => {
+        console.error('Unable to replay the hero video muted:', error)
+      })
+      return
+    }
+
+    heroVideoPassRef.current = 0
+    setActiveHero(1)
+  }
   const toggleHeroSound = () => {
     const video = heroVideoRef.current
     if (!video) return
@@ -91,7 +110,7 @@ export default function Home() {
       <div className="hero-carousel">
         <Link to={activeHero === 0 ? '/collections/christmas' : '/collections/under-499'} aria-label={activeHero === 0 ? 'Shop the Christmas collection' : 'Shop gifts under ₹499'}>
           {activeHero === 0
-            ? <video ref={heroVideoRef} key={isMobile ? heroMobileVideo : heroVideo} className="hero-media" src={isMobile ? heroMobileVideo : heroVideo} width={isMobile ? '900' : '1440'} height={isMobile ? '1200' : '550'} autoPlay muted={heroMuted} loop playsInline preload="auto" onPlay={() => setHeroPlaying(true)} onPause={() => setHeroPlaying(false)} aria-label="Mugdog promotional video" />
+            ? <video ref={heroVideoRef} key={isMobile ? heroMobileVideo : heroVideo} className="hero-media" src={isMobile ? heroMobileVideo : heroVideo} width={isMobile ? '900' : '1440'} height={isMobile ? '1200' : '550'} autoPlay muted={heroMuted} playsInline preload="auto" onEnded={handleHeroVideoEnded} onPlay={() => setHeroPlaying(true)} onPause={() => setHeroPlaying(false)} aria-label="Mugdog promotional video" />
             : <picture>
                 <source media="(max-width: 700px)" srcSet={heroMobile} width="900" height="1200" />
                 <img className="hero-media" src={heroDesktop} alt="Shop Mugdog gifts" width="1440" height="550" fetchPriority="high" />

@@ -214,9 +214,11 @@ select,.field{font:inherit;font-size:15px;border:1px solid var(--line);border-ra
  .pdp{gap:16px;padding-bottom:20px}
  .gallery .main{border-radius:10px}
  .pdp .gallery .main{height:min(62vw,240px);aspect-ratio:auto}
- .pdp h1{font-size:24px;line-height:1.15;margin-bottom:10px}
- .pdp .p-price{font-size:18px;gap:7px;flex-wrap:wrap;margin-bottom:4px}
- .p-price s{font-size:16px}
+ .pdp h1{font-size:22px;line-height:1.15;margin-bottom:9px}
+ .pdp .p-price{font-size:17px;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+ .p-price s{font-size:15px}
+ .pdp .acc summary{font-size:16px}
+ .pdp .acc p,.pdp .rte{font-size:14px}
  .pdp .thumbs{gap:8px;margin-top:8px}
  .pdp .thumbs button{flex-basis:48px;width:48px;height:48px}
  .buy .r{gap:8px}
@@ -256,12 +258,3 @@ select,.field{font:inherit;font-size:15px;border:1px solid var(--line);border-ra
  .hero-carousel-controls>button{width:34px;height:34px;font-size:23px}
 }
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.sticky-buy{display:none}
-@media(max-width:900px){
- .sticky-buy{display:flex;align-items:center;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px #0001;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
- .sticky-buy .sb-price{flex:0 0 auto;display:flex;flex-direction:column;line-height:1.2;max-width:84px}
- .sticky-buy .sb-price small{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .sticky-buy .btn{flex:1;height:44px;padding:0 8px;font-size:14px}
- body:has(.sticky-buy) .wa{bottom:78px}
- body:has(.sticky-buy) .footer{padding-bottom:90px}
-}

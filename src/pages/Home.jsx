@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Carousel from '../components/Carousel.jsx'
 import ProductCard from '../components/ProductCard.jsx'
@@ -19,7 +19,9 @@ const occ = [['birthday', 'Cake, candles & a perfect mug'], ['couple', 'Matching
 
 export default function Home() {
   const [activeHero, setActiveHero] = useState(0)
-  const [heroMuted, setHeroMuted] = useState(true)
+  const [heroMuted, setHeroMuted] = useState(false)
+  const [heroPlaying, setHeroPlaying] = useState(false)
+  const heroVideoRef = useRef(null)
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 700px)').matches)
   const { products, shopifyCollections, newArrivals } = useStoreData()
   const homeCategories = [
@@ -43,6 +45,21 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
+    if (activeHero !== 0) return
+    const video = heroVideoRef.current
+    if (!video) return
+
+    video.muted = false
+    video.play().catch(() => {
+      video.muted = true
+      setHeroMuted(true)
+      video.play().catch(error => {
+        console.error('Unable to autoplay the hero video:', error)
+      })
+    })
+  }, [activeHero, isMobile])
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       setActiveHero(index => (index + 1) % 2)
     }, isMobile ? 8000 : 10000)
@@ -50,6 +67,23 @@ export default function Home() {
   }, [activeHero, isMobile])
 
   const showHero = index => setActiveHero((index + 2) % 2)
+  const toggleHeroSound = () => {
+    const video = heroVideoRef.current
+    if (!video) return
+
+    if (video.paused) {
+      video.muted = false
+      setHeroMuted(false)
+      video.play().catch(error => {
+        console.error('Unable to play the hero video with sound:', error)
+      })
+      return
+    }
+
+    const nextMuted = !heroMuted
+    video.muted = nextMuted
+    setHeroMuted(nextMuted)
+  }
 
   return (<>
     <section className="hero-banner">
@@ -57,14 +91,25 @@ export default function Home() {
       <div className="hero-carousel">
         <Link to={activeHero === 0 ? '/collections/christmas' : '/collections/under-499'} aria-label={activeHero === 0 ? 'Shop the Christmas collection' : 'Shop gifts under ₹499'}>
           {activeHero === 0
-            ? <video key={isMobile ? heroMobileVideo : heroVideo} className="hero-media" src={isMobile ? heroMobileVideo : heroVideo} width={isMobile ? '900' : '1440'} height={isMobile ? '1200' : '550'} autoPlay muted={heroMuted} loop playsInline preload="auto" aria-label="Mugdog promotional video" />
+            ? <video ref={heroVideoRef} key={isMobile ? heroMobileVideo : heroVideo} className="hero-media" src={isMobile ? heroMobileVideo : heroVideo} width={isMobile ? '900' : '1440'} height={isMobile ? '1200' : '550'} autoPlay muted={heroMuted} loop playsInline preload="auto" onPlay={() => setHeroPlaying(true)} onPause={() => setHeroPlaying(false)} aria-label="Mugdog promotional video" />
             : <picture>
                 <source media="(max-width: 700px)" srcSet={heroMobile} width="900" height="1200" />
                 <img className="hero-media" src={heroDesktop} alt="Shop Mugdog gifts" width="1440" height="550" fetchPriority="high" />
               </picture>}
         </Link>
         <div className="hero-carousel-controls" aria-label="Hero banner controls">
-          {activeHero === 0 && <button type="button" aria-label={heroMuted ? 'Turn video sound on' : 'Mute video'} onClick={() => setHeroMuted(muted => !muted)}>{heroMuted ? '🔇' : '🔊'}</button>}
+          {activeHero === 0 && <button
+            type="button"
+            className="hero-sound"
+            aria-label={!heroPlaying ? 'Play video with sound' : heroMuted ? 'Turn video sound on' : 'Mute video'}
+            aria-pressed={!heroMuted}
+            onClick={toggleHeroSound}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+              {heroMuted ? <path d="m16 9 5 6m0-6-5 6" /> : <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></>}
+            </svg>
+          </button>}
           <button type="button" aria-label="Show previous banner" onClick={() => showHero(activeHero - 1)}>‹</button>
           <div className="hero-carousel-dots">
             {[0, 1].map(index => <button key={index} type="button" aria-label={`Show banner ${index + 1}`} aria-current={activeHero === index ? 'true' : undefined} onClick={() => showHero(index)} />)}

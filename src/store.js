@@ -44,4 +44,28 @@ export const coverOf = (products, slug, shopifyCollections = []) => {
 export const money = n => STORE.currency + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 })
 export const discount = p => p.compare ? Math.round((1 - p.price / p.compare) * 100) : 0
 export const thumb = (u, w = 600) => u ? u + (u.includes('?') ? '&' : '?') + 'width=' + w : u
-export const search = (products, q) => { const k = q.toLowerCase().split(/\s+/).filter(Boolean); return products.filter(p => { const s = (p.t + ' ' + p.tags.join(' ')).toLowerCase(); return k.every(w => s.includes(w)) }) }
+export const search = (products, q) => {
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!terms.length) return []
+
+  return products
+    .map(product => {
+      const title = product.t.toLowerCase()
+      const tags = product.tags.join(' ').toLowerCase()
+      const description = `${product.d || ''} ${product.dh || ''}`.replace(/<[^>]*>/g, ' ').toLowerCase()
+      const matches = terms.every(term =>
+        title.includes(term) || tags.includes(term) || description.includes(term),
+      )
+      const score = terms.reduce((total, term) => {
+        if (title === term) return total + 100
+        if (title.includes(term)) return total + 20
+        if (tags.includes(term)) return total + 10
+        if (description.includes(term)) return total + 2
+        return total
+      }, 0)
+      return { product, matches, score }
+    })
+    .filter(result => result.matches)
+    .sort((a, b) => b.score - a.score || a.product.t.localeCompare(b.product.t))
+    .map(result => result.product)
+}

@@ -41,7 +41,6 @@ export default function CartDrawer() {
         <div className="tot"><span>Subtotal</span><b style={{fontWeight:500}}>{money(total)}</b></div>
         <button className="btn block" onClick={checkout} disabled={checkingOut}>{checkingOut ? 'Opening checkout...' : 'Checkout'}</button>
         {checkoutError && <p role="alert" style={{color:'var(--sale)',textAlign:'center'}}>{checkoutError}</p>}
-        <small style={{color:'var(--muted)',textAlign:'center'}}>Secure checkout powered by Shopify.</small>
       </footer>}
     </aside></>)
 }

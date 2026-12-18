@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { STORE, collections } from '../store.js'
+import { STORE, collections, search } from '../store.js'
 import { useCart } from '../cart.jsx'
 import { useStoreData } from '../store-context.jsx'
 import CartDrawer from './CartDrawer.jsx'
@@ -11,21 +11,71 @@ export function Logo() { return <Link to="/" className="logo"><img src={logo} al
 
 export function Header() {
   const nav = useNavigate(); const { count, total, setOpen } = useCart()
-  const { shopifyCollections } = useStoreData()
-  const [q, setQ] = useState(''); const [menu, setMenu] = useState(false)
+  const { products, shopifyCollections } = useStoreData()
+  const [q, setQ] = useState(''); const [menu, setMenu] = useState(false); const [searchOpen, setSearchOpen] = useState(false)
   const categoryHandles = ['mugs', 'beer-mugs', 'tote-bags', 'combos', 'bar-set']
   const extraCollections = shopifyCollections.filter(item => !Object.hasOwn(collections, item.handle))
-  const go = e => { e.preventDefault(); if (q.trim()) { nav('/search?q=' + encodeURIComponent(q.trim())); setMenu(false) } }
+  const matchingProducts = q.trim() ? search(products, q).slice(0, 5) : []
+  const recommendedCollections = ['mugs', 'beer-mugs', 'tote-bags', 'new-arrivals']
+    .map(handle => shopifyCollections.find(item => item.handle === handle) || { handle, title: collections[handle]?.title || 'New Arrivals' })
+    .filter((item, index, list) => list.findIndex(candidate => candidate.handle === item.handle) === index)
+    .slice(0, 4)
+  const go = e => {
+    e.preventDefault()
+    if (q.trim()) {
+      nav('/search?q=' + encodeURIComponent(q.trim()))
+      setSearchOpen(false)
+      setMenu(false)
+    }
+  }
   return (<>
     <div className="announce">{STORE.announcement}</div>
     <header className={'header' + (menu ? ' open' : '')}>
       <div className="wrap">
         <div className="top">
           <Logo />
-          <form className="searchbox" onSubmit={go} role="search">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search for…" aria-label="Search" />
-          </form>
+          <div className="search-wrap">
+            <form className="searchbox" onSubmit={go} role="search">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                onFocus={() => setSearchOpen(true)}
+                onBlur={() => window.setTimeout(() => setSearchOpen(false), 120)}
+                onKeyDown={e => { if (e.key === 'Escape') setSearchOpen(false) }}
+                placeholder="Search for…"
+                aria-label="Search products"
+                aria-autocomplete="list"
+                aria-expanded={searchOpen}
+              />
+              <button type="submit" aria-label="Submit search">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              </button>
+            </form>
+            {searchOpen && <div className="search-suggestions">
+              {q.trim() ? <>
+                <span className="search-suggestions-title">Matching products</span>
+                {matchingProducts.length
+                  ? matchingProducts.map(product => <Link key={product.h} to={'/products/' + product.h} onClick={() => setSearchOpen(false)}>
+                      <img src={product.img[0]} alt="" />
+                      <span>{product.t}</span>
+                    </Link>)
+                  : <span className="search-no-results">No matching products yet. Press Enter to search all products.</span>}
+                {matchingProducts.length > 0 && <button
+                  type="button"
+                  className="search-all"
+                  onClick={() => {
+                    nav('/search?q=' + encodeURIComponent(q.trim()))
+                    setSearchOpen(false)
+                    setMenu(false)
+                  }}
+                >View all results for “{q.trim()}”</button>}
+              </> : <>
+                <span className="search-suggestions-title">Recommended searches</span>
+                {recommendedCollections.map(collection => <Link key={collection.handle} to={'/collections/' + collection.handle} onClick={() => setSearchOpen(false)}>{collection.title}</Link>)}
+              </>}
+            </div>}
+          </div>
           <Link to="/page/contact" className="pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg><span>Account</span></Link>
           <button className="pill dark" onClick={() => setOpen(true)} aria-label="Open cart">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 4h2l2.5 11h11L21 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>

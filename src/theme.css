@@ -111,6 +111,7 @@ h1,h2,h3{font-weight:400;letter-spacing:-.01em}
 .toolbar{display:flex;justify-content:space-between;align-items:center;margin:22px 0;padding:14px 0;border-block:1px solid var(--line);font-size:15px}
 select,.field{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:999px;height:42px;padding:0 16px;background:#fff}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.chips .chip:nth-child(n + 6){display:none}
 .chip{border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:14px}.chip.on{background:var(--text);color:#fff;border-color:var(--text)}
 .pager{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:40px 0}
 .pager button{min-width:40px;height:40px;border-radius:50%;border:1px solid var(--line)}.pager .on{background:var(--text);color:#fff}
@@ -211,6 +212,7 @@ select,.field{font:inherit;font-size:15px;border:1px solid var(--line);border-ra
  .toolbar label{display:flex;align-items:center;gap:6px}
  .toolbar select{max-width:165px;height:38px;padding:0 10px;font-size:13px}
  .chip{padding:6px 12px;font-size:13px}
+ .chips{display:none}
  .pdp{gap:16px;padding-bottom:20px}
  .gallery .main{border-radius:10px}
  .pdp .gallery .main{height:min(62vw,240px);aspect-ratio:auto}

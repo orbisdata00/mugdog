@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { useStoreData } from './store-context.jsx'
+import { trackMetaEvent } from './meta-pixel.js'
 const Ctx = createContext(null)
 export const useCart = () => useContext(Ctx)
 export function CartProvider({ children }) {
@@ -9,6 +10,19 @@ export function CartProvider({ children }) {
   useEffect(() => { try { localStorage.setItem('mugdog-cart', JSON.stringify(items)) } catch {} }, [items])
   const key = (h, v) => h + '|' + v
   const add = (h, variant = 'Default Title', qty = 1) => {
+    const product = byHandle[h]
+    const selectedVariant = product?.v.find(item => item.name === variant)
+    if (product) {
+      const price = selectedVariant?.price ?? product.price
+      trackMetaEvent('AddToCart', {
+        content_ids: [h],
+        content_name: product.t,
+        content_type: 'product',
+        contents: [{ id: h, quantity: qty, item_price: price }],
+        value: price * qty,
+        currency: 'INR',
+      })
+    }
     setItems(it => { const k = key(h, variant); const f = it.find(i => i.k === k); return f ? it.map(i => i.k === k ? { ...i, qty: i.qty + qty } : i) : [...it, { k, h, variant, qty }] })
     setOpen(true)
   }

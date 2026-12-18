@@ -5,10 +5,22 @@ import { collections, money, discount, thumb } from '../store.js'
 import { useStoreData } from '../store-context.jsx'
 import { useCart } from '../cart.jsx'
 import ProductCard from '../components/ProductCard.jsx'
+import { trackMetaEvent } from '../meta-pixel.js'
 export default function Product() {
   const { handle } = useParams(); const { products, byHandle, loading } = useStoreData(); const p = byHandle[handle]; const { add } = useCart()
   const [img, setImg] = useState(0); const [vi, setVi] = useState(0); const [qty, setQty] = useState(1)
   useEffect(() => { setImg(0); setVi(0); setQty(1); window.scrollTo(0, 0) }, [handle])
+  useEffect(() => {
+    if (p) {
+      trackMetaEvent('ViewContent', {
+        content_ids: [p.h],
+        content_name: p.t,
+        content_type: 'product',
+        value: p.v[0]?.price ?? p.price,
+        currency: 'INR',
+      })
+    }
+  }, [handle, p?.h])
   if (!p && loading) return null
   if (!p) return <div className="wrap empty">Product not found. <Link className="link-u" to="/collections/all">Shop all</Link></div>
   const v = p.v[vi]; const price = v?.price ?? p.price; const compare = v?.compare ?? p.compare

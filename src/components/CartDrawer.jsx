@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useCart } from '../cart.jsx'
 import { createShopifyCheckout } from '../shopify.js'
 import { money, thumb } from '../store.js'
+import { trackMetaEvent } from '../meta-pixel.js'
 export default function CartDrawer() {
   const { open, setOpen, lines, total, setQty } = useCart()
   const [checkingOut, setCheckingOut] = useState(false)
@@ -16,6 +17,18 @@ export default function CartDrawer() {
         variantId: line.p.v.find(variant => variant.name === line.variant)?.id,
         qty: line.qty,
       })))
+      trackMetaEvent('InitiateCheckout', {
+        content_ids: lines.map(line => line.p.h),
+        content_type: 'product',
+        contents: lines.map(line => ({
+          id: line.p.h,
+          quantity: line.qty,
+          item_price: line.price,
+        })),
+        value: total,
+        currency: 'INR',
+        num_items: lines.reduce((quantity, line) => quantity + line.qty, 0),
+      })
       window.location.assign(checkoutUrl)
     } catch (reason) {
       setCheckoutError(reason instanceof Error ? reason.message : 'Unable to start Shopify checkout.')

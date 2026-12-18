@@ -211,11 +211,14 @@ select,.field{font:inherit;font-size:15px;border:1px solid var(--line);border-ra
  .toolbar label{display:flex;align-items:center;gap:6px}
  .toolbar select{max-width:165px;height:38px;padding:0 10px;font-size:13px}
  .chip{padding:6px 12px;font-size:13px}
- .pdp{gap:24px;padding-bottom:24px}
+ .pdp{gap:16px;padding-bottom:20px}
  .gallery .main{border-radius:10px}
- .pdp h1{font-size:29px}
- .pdp .p-price{font-size:20px;gap:8px;flex-wrap:wrap}
- .p-price s{font-size:17px}
+ .pdp .gallery .main{height:min(62vw,240px);aspect-ratio:auto}
+ .pdp h1{font-size:24px;line-height:1.15;margin-bottom:10px}
+ .pdp .p-price{font-size:18px;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+ .p-price s{font-size:16px}
+ .pdp .thumbs{gap:8px;margin-top:8px}
+ .pdp .thumbs button{flex-basis:48px;width:48px;height:48px}
  .buy .r{gap:8px}
  .qty{gap:6px}
  .qty button{width:40px;height:40px}

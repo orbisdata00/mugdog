@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { STORE, collections, search } from '../store.js'
 import { useCart } from '../cart.jsx'
 import { useStoreData } from '../store-context.jsx'
@@ -10,11 +10,12 @@ const occasions = ['birthday', 'couple', 'friendship', 'corporate', 'personalize
 export function Logo() { return <Link to="/" className="logo"><img src={logo} alt={`${STORE.name} home`} /></Link> }
 
 export function Header() {
-  const nav = useNavigate(); const { count, total, setOpen } = useCart()
+  const nav = useNavigate(); const location = useLocation(); const { count, total, setOpen } = useCart()
   const { products, shopifyCollections } = useStoreData()
   const [q, setQ] = useState(''); const [menu, setMenu] = useState(false); const [searchOpen, setSearchOpen] = useState(false)
   const categoryHandles = ['mugs', 'beer-mugs', 'tote-bags', 'combos', 'bar-set']
   const extraCollections = shopifyCollections.filter(item => !Object.hasOwn(collections, item.handle))
+  const showRecommendations = !location.pathname.startsWith('/collections/')
   const matchingProducts = q.trim() ? search(products, q).slice(0, 5) : []
   const recommendedCollections = ['mugs', 'beer-mugs', 'tote-bags', 'new-arrivals']
     .map(handle => shopifyCollections.find(item => item.handle === handle) || { handle, title: collections[handle]?.title || 'New Arrivals' })
@@ -52,7 +53,7 @@ export function Header() {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
               </button>
             </form>
-            {searchOpen && <div className="search-suggestions">
+            {searchOpen && (q.trim() || showRecommendations) && <div className="search-suggestions">
               {q.trim() ? <>
                 <span className="search-suggestions-title">Matching products</span>
                 {matchingProducts.length
@@ -70,7 +71,7 @@ export function Header() {
                     setMenu(false)
                   }}
                 >View all results for “{q.trim()}”</button>}
-              </> : <>
+              </> : showRecommendations && <>
                 <span className="search-suggestions-title">Recommended searches</span>
                 {recommendedCollections.map(collection => <Link key={collection.handle} to={'/collections/' + collection.handle} onClick={() => setSearchOpen(false)}>{collection.title}</Link>)}
               </>}

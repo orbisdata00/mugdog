@@ -6,8 +6,10 @@ import { useStoreData } from '../store-context.jsx'
 import { useCart } from '../cart.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import { trackMetaEvent } from '../meta-pixel.js'
+import { missingSeo, productSeo } from '../seo.js'
+import { useSeo } from '../use-seo.js'
 export default function Product() {
-  const { handle } = useParams(); const { products, byHandle, loading } = useStoreData(); const p = byHandle[handle]; const { add } = useCart()
+  const { handle } = useParams(); const { products, byHandle, loading, error, site } = useStoreData(); const p = byHandle[handle]; const { add } = useCart()
   const [img, setImg] = useState(0); const [vi, setVi] = useState(0); const [qty, setQty] = useState(1)
   useEffect(() => { setImg(0); setVi(0); setQty(1); window.scrollTo(0, 0) }, [handle])
   useEffect(() => {
@@ -21,7 +23,8 @@ export default function Product() {
       })
     }
   }, [handle, p?.h])
-  if (!p && loading) return null
+  useSeo(p ? productSeo(p) : loading || error ? null : missingSeo('Product not found'))
+  if (!p && (loading || error)) return null // the error itself is shown above by App
   if (!p) return <div className="wrap empty">Product not found. <Link className="link-u" to="/collections/all">Shop all</Link></div>
   const v = p.v[vi]; const price = v?.price ?? p.price; const compare = v?.compare ?? p.compare
   const vname = v?.name || 'Default Title'
@@ -59,8 +62,8 @@ export default function Product() {
           <details open><summary>Description</summary>{p.dh
             ? <div className="rte" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(p.dh) }} />
             : lines.map((l, n) => <p key={n}>{l}</p>)}</details>
-          <details><summary>Shipping & delivery</summary><p>Same-day delivery available in Jaipur. Pan-India shipping in 4–7 business days.</p></details>
-          <details><summary>Care instructions</summary><p>Hand wash recommended for the longest-lasting print. Not recommended for harsh scrubbing.</p></details>
+          <details><summary>Shipping & delivery</summary><p>{site.deliveryText}</p></details>
+          <details><summary>Care instructions</summary><p>{site.careText}</p></details>
         </div>
       </div>
     </div>

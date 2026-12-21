@@ -29,17 +29,22 @@ export const collections = {
   'under-499':    { title: 'Gifts Under ₹499', test: p => p.price <= 499 },
   'christmas':    { title: 'Christmas', test: p => has(p, 'christmas') },
 }
+const isPinned = product => product.tags.some(tag => tag.trim().toLowerCase() === 'pin-top')
+export const builtInCollection = slug => (Object.hasOwn(collections, slug) ? collections[slug] : undefined)
 export const inCollection = (products, slug, shopifyCollections = []) => {
   if (shopifyCollections.some(item => item.handle === slug)) {
     return products.filter(product => product.collections?.includes(slug))
   }
-  const collection = collections[slug]
+  const collection = builtInCollection(slug)
   if (collection) return products.filter(collection.test)
   return products
 }
-export const coverOf = (products, slug, shopifyCollections = []) => {
-  const items = inCollection(products, slug, shopifyCollections)
-  return (items.find(product => !product.sold) || items[0])?.img[0]
+// Products of a collection in the order set in Shopify, with "pin-top" products first.
+export const orderedCollection = (products, slug, shopifyCollections, collectionOrder) => {
+  const positions = collectionOrder.get(slug)
+  const position = product => positions?.get(product.h) ?? Number.MAX_SAFE_INTEGER
+  const items = [...inCollection(products, slug, shopifyCollections)].sort((a, b) => position(a) - position(b))
+  return [...items.filter(isPinned), ...items.filter(product => !isPinned(product))]
 }
 export const money = n => STORE.currency + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 })
 export const discount = p => p.compare ? Math.round((1 - p.price / p.compare) * 100) : 0

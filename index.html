@@ -1,28 +1,42 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Mugdog | Custom Mugs, Beer Mugs & Tote Bags in Jaipur</title>
-<link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg"/>
+<script>
+// Old links used /#/products/x. Move them to /products/x before anything else runs.
+(function () {
+  function upgrade() {
+    if (location.hash.indexOf('#/') !== 0) return null
+    var path = '/' + location.hash.slice(2).replace(/^\/+/, '')
+    var query = location.search.slice(1)
+    return query ? path + (path.indexOf('?') < 0 ? '?' : '&') + query : path
+  }
+  var path = upgrade()
+  if (path) history.replaceState(null, '', path)
+  window.addEventListener('hashchange', function () { var next = upgrade(); if (next) location.replace(next) })
+})()
+</script>
+<!--seo-->
+<title>Mugdog | Custom Mugs, Beer Mugs &amp; Tote Bags in Jaipur</title>
 <meta name="description" content="Shop personalised mugs, beer mugs, tote bags and thoughtful gifts from Mugdog in Jaipur, Rajasthan. Customised orders and local delivery available."/>
+<meta name="robots" content="index,follow"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Mugdog | Custom Mugs, Beer Mugs &amp; Tote Bags in Jaipur"/>
+<meta property="og:description" content="Shop personalised mugs, beer mugs, tote bags and thoughtful gifts from Mugdog in Jaipur, Rajasthan."/>
+<meta property="og:image" content="https://mugdog.in/mugdog-logo.png"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Mugdog | Custom Mugs, Beer Mugs &amp; Tote Bags in Jaipur"/>
+<meta name="twitter:description" content="Shop personalised mugs, beer mugs, tote bags and thoughtful gifts from Mugdog in Jaipur, Rajasthan."/>
+<meta name="twitter:image" content="https://mugdog.in/mugdog-logo.png"/>
+<!--/seo-->
+<link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg"/>
 <meta name="keywords" content="Mugdog, personalised mugs, custom mugs, beer mugs, tote bags, gifts, Jaipur, Rajasthan, India"/>
 <meta name="author" content="Mugdog"/>
-<meta name="robots" content="index,follow"/>
-<link rel="canonical" href="https://mugdog.in/"/>
 <meta name="geo.region" content="IN-RJ"/>
 <meta name="geo.placename" content="Jaipur, Rajasthan, India"/>
 <meta name="geo.country" content="IN"/>
-<meta property="og:type" content="website"/>
-<meta property="og:url" content="https://mugdog.in/"/>
 <meta property="og:site_name" content="Mugdog"/>
-<meta property="og:title" content="Mugdog | Custom Mugs, Beer Mugs & Tote Bags in Jaipur"/>
-<meta property="og:description" content="Shop personalised mugs, beer mugs, tote bags and thoughtful gifts from Mugdog in Jaipur, Rajasthan."/>
-<meta property="og:image" content="https://mugdog.in/Untitled-1_logo_1_200x__2_-removebg-preview.avif"/>
 <meta property="og:locale" content="en_IN"/>
-<meta name="twitter:card" content="summary"/>
-<meta name="twitter:title" content="Mugdog | Custom Mugs, Beer Mugs & Tote Bags in Jaipur"/>
-<meta name="twitter:description" content="Shop personalised mugs, beer mugs, tote bags and thoughtful gifts from Mugdog in Jaipur, Rajasthan."/>
-<meta name="twitter:image" content="https://mugdog.in/Untitled-1_logo_1_200x__2_-removebg-preview.avif"/>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"OnlineStore","@id":"https://mugdog.in/#store","name":"Mugdog","url":"https://mugdog.in/","description":"Personalised mugs, beer mugs, tote bags and gifts from Jaipur, Rajasthan, India.","email":"mugdogstore@gmail.com","telephone":"+91 86191 35204","image":"https://mugdog.in/Untitled-1_logo_1_200x__2_-removebg-preview.avif","address":{"@type":"PostalAddress","addressLocality":"Jaipur","addressRegion":"Rajasthan","addressCountry":"IN"},"areaServed":[{"@type":"City","name":"Jaipur"},{"@type":"Country","name":"India"}]}
+{"@context":"https://schema.org","@type":"OnlineStore","@id":"https://mugdog.in/#store","name":"Mugdog","url":"https://mugdog.in/","description":"Personalised mugs, beer mugs, tote bags and gifts from Jaipur, Rajasthan, India.","email":"mugdogstore@gmail.com","telephone":"+91 86191 35204","image":"https://mugdog.in/mugdog-logo.png","address":{"@type":"PostalAddress","addressLocality":"Jaipur","addressRegion":"Rajasthan","addressCountry":"IN"},"areaServed":[{"@type":"City","name":"Jaipur"},{"@type":"Country","name":"India"}]}
 </script>
 <!-- Meta Pixel Code -->
 <script>

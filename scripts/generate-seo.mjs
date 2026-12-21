@@ -1,0 +1,62 @@
+// Runs after "vite build". Reads the live Shopify catalog and writes into the build folder:
+//   sitemap.xml            every product, collection and info page
+//   _pages/<route>.html    index.html with that page's own title, description and structured data,
+//                          for WhatsApp, Facebook and other readers that do not run JavaScript
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { createServer } from 'vite'
+
+const outDir = path.resolve(process.argv[2] || 'dist')
+const vite = await createServer({ mode: 'production', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } })
+
+try {
+  const { fetchShopifyCatalog, fetchShopifyPage, isShopifyConfigured } = await vite.ssrLoadModule('/src/shopify.js')
+  const { SITE_URL, collectionSeo, homeSeo, pageSeo, productSeo, renderSeo } = await vite.ssrLoadModule('/src/seo.js')
+  const { collections: builtIn, inCollection } = await vite.ssrLoadModule('/src/store.js')
+  const { builtInPages } = await vite.ssrLoadModule('/src/info-pages.js')
+  const { STORE } = await vite.ssrLoadModule('/src/store.js')
+
+  if (!isShopifyConfigured()) {
+    console.warn('Shopify is not configured: skipping sitemap.xml and per-page HTML.')
+  } else {
+    const { products, collections } = await fetchShopifyCatalog()
+    if (!products.length) throw new Error('Shopify returned no products; refusing to write an empty sitemap.')
+
+    const pages = [{ seo: homeSeo }]
+    const shopifyHandles = new Set(collections.map(item => item.handle))
+    const addCollection = (handle, title, item) => {
+      const items = inCollection(products, handle, collections)
+      if (items.length) pages.push({ seo: collectionSeo(handle, title, item, items[0].img[0]), updatedAt: item?.updatedAt })
+    }
+    collections.forEach(item => addCollection(item.handle, item.title, item))
+    Object.entries(builtIn).forEach(([handle, { title }]) => { if (!shopifyHandles.has(handle)) addCollection(handle, title) })
+    products.forEach(product => pages.push({ seo: productSeo(product), updatedAt: product.updatedAt }))
+    for (const [slug, [title, text]] of Object.entries(builtInPages(STORE))) {
+      const page = await fetchShopifyPage('mugdog-' + slug)
+      pages.push({ seo: page?.body?.trim() ? pageSeo(slug, page.title, page.body, page.seo) : pageSeo(slug, title, text) })
+    }
+
+    const template = await fs.readFile(path.join(outDir, 'index.html'), 'utf8')
+    const block = /<!--seo-->[\s\S]*<!--\/seo-->/
+    if (!block.test(template)) throw new Error('index.html has no <!--seo--> block.')
+
+    const pagesDir = path.join(outDir, '_pages')
+    await fs.rm(pagesDir, { recursive: true, force: true })
+    for (const { seo } of pages) {
+      // nginx looks files up by the decoded URL.
+      const route = seo.path === '/' ? 'index' : decodeURIComponent(seo.path).slice(1)
+      const file = path.join(pagesDir, route + '.html')
+      if (path.dirname(file) !== path.join(pagesDir, path.dirname(route))) throw new Error('Unexpected page address: ' + seo.path)
+      await fs.mkdir(path.dirname(file), { recursive: true })
+      await fs.writeFile(file, template.replace(block, () => renderSeo(seo)))
+    }
+
+    const entries = pages.map(({ seo, updatedAt }) =>
+      `  <url><loc>${SITE_URL}${seo.path}</loc>${updatedAt ? `<lastmod>${updatedAt}</lastmod>` : ''}</url>`)
+    await fs.writeFile(path.join(outDir, 'sitemap.xml'),
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`)
+    console.log(`Wrote sitemap.xml and per-page HTML for ${pages.length} pages.`)
+  }
+} finally {
+  await vite.close()
+}

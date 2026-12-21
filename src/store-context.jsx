@@ -1,11 +1,15 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { fetchShopifyCatalog, PRODUCT_REFRESH_INTERVAL } from './shopify.js'
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { fetchShopifyCatalog, fetchSiteContent, PRODUCT_REFRESH_INTERVAL } from './shopify.js'
+import { buildSite, readSavedContent, saveContent } from './site.js'
+import { builtInCollection, orderedCollection } from './store.js'
 
 const StoreContext = createContext(null)
 
 export function StoreProvider({ children }) {
   const [products, setProducts] = useState([])
   const [shopifyCollections, setShopifyCollections] = useState([])
+  const [collectionOrder, setCollectionOrder] = useState(() => new Map())
+  const [content, setContent] = useState(readSavedContent)
   const [newArrivals, setNewArrivals] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -21,6 +25,12 @@ export function StoreProvider({ children }) {
     setLoading(true)
     setError('')
 
+    const loadSite = async () => {
+      const { menus, fields } = await fetchSiteContent()
+      if (!active || (!menus && !fields)) return
+      setContent(current => ({ menus: menus || current.menus, fields: fields || current.fields }))
+    }
+
     const loadCatalog = async () => {
       if (requestPending) return
       requestPending = true
@@ -33,16 +43,20 @@ export function StoreProvider({ children }) {
             setNewArrivals(null)
           }
         } else {
-          const catalog = await fetchShopifyCatalog()
+          const catalog = await fetchShopifyCatalog({ onCollectionsLoaded: loadSite })
           if (active) {
             setProducts(catalog.products)
             setShopifyCollections(catalog.collections)
+            setCollectionOrder(catalog.collectionOrder)
             setNewArrivals(catalog.newArrivals)
           }
         }
         if (active) setError('')
       } catch (reason) {
-        if (active) setError(reason.message || 'Unable to refresh the product catalog.')
+        if (active) {
+          // fetch() rejects with a TypeError when Shopify can't be reached at all.
+          setError(reason instanceof TypeError ? 'We can’t load our products right now. Please try again in a moment.' : reason.message || 'Unable to refresh the product catalog.')
+        }
       } finally {
         requestPending = false
         if (active) setLoading(false)
@@ -59,15 +73,32 @@ export function StoreProvider({ children }) {
     }
   }, [reloadId])
 
+  const site = useMemo(() => buildSite(content), [content])
+  useEffect(() => saveContent(content), [content])
+
+  useLayoutEffect(() => {
+    let style = document.getElementById('mg-css')
+    if (!style) {
+      style = document.createElement('style')
+      style.id = 'mg-css'
+      document.head.appendChild(style)
+    }
+    style.textContent = site.customCss
+  }, [site.customCss])
+
   const value = useMemo(() => ({
+    site,
     products,
     shopifyCollections,
+    // Products of a collection, in the same order everywhere on the site.
+    productsIn: slug => orderedCollection(products, slug, shopifyCollections, collectionOrder),
+    collectionTitle: slug => shopifyCollections.find(item => item.handle === slug)?.title || builtInCollection(slug)?.title,
     newArrivals,
     byHandle: Object.fromEntries(products.map(product => [product.h, product])),
     loading,
     error,
     retry: () => setReloadId(id => id + 1),
-  }), [products, shopifyCollections, newArrivals, loading, error])
+  }), [site, products, shopifyCollections, collectionOrder, newArrivals, loading, error])
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

@@ -1,12 +1,74 @@
-import React from 'react'
-import { useParams } from 'react-router-dom'
-import { STORE } from '../store.js'
-const pages = {
-  about: ['About Us', 'Mugdog is a Jaipur-based gifting studio crafting custom mugs, beer mugs, tote bags and festive gift sets. Every piece is designed to be personal, printed with care and delivered with a smile.'],
-  contact: ['Contact Us', `Call or WhatsApp us on ${STORE.phone}, or write to ${STORE.email}. ${STORE.address}.`],
-  shipping: ['Shipping Policy', 'Same-day delivery in Jaipur on eligible orders. Pan-India orders ship in 4–7 business days.'],
-  refund: ['Refund Policy', 'Customised products are made to order and cannot be returned. Damaged items are replaced — message us with photos within 48 hours.'],
-  privacy: ['Privacy Policy', 'We only use your details to process and deliver your orders.'],
-  terms: ['Terms of Service', 'By placing an order you agree to our shipping and refund policies.'],
+import React, { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import DOMPurify from 'dompurify'
+import { fetchShopifyPage } from '../shopify.js'
+import { resolveLink } from '../site.js'
+import { useStoreData } from '../store-context.jsx'
+import { builtInPages } from '../info-pages.js'
+import { missingSeo, pageSeo } from '../seo.js'
+import { useSeo } from '../use-seo.js'
+
+// Sanitised page HTML, with its links pointing at this site's own routes.
+function pageHtml(body, whatsapp) {
+  const root = DOMPurify.sanitize(body, { RETURN_DOM: true })
+  root.querySelectorAll('a[href]').forEach(link => {
+    const target = link.getAttribute('href')
+    if (/^#(?!\/)/.test(target)) return // a jump within the same page
+    const { to, href, newTab } = resolveLink(target, whatsapp)
+    link.setAttribute('href', href || to)
+    link.removeAttribute('target')
+    if (newTab) { link.setAttribute('target', '_blank'); link.setAttribute('rel', 'noopener') }
+  })
+  return root.innerHTML
 }
-export default function Info() { const [t, b] = pages[useParams().slug] || pages.about; return <div className="wrap"><div className="prose"><h1>{t}</h1><p>{b}</p></div></div> }
+
+export default function Info() {
+  const navigate = useNavigate()
+  const { slug } = useParams()
+  const { site: { contact } } = useStoreData()
+  const pages = builtInPages(contact)
+  const builtIn = Object.hasOwn(pages, slug) ? pages[slug] : null
+  const handle = builtIn ? 'mugdog-' + slug : slug
+  const [result, setResult] = useState({})
+
+  useEffect(() => {
+    let active = true
+    window.scrollTo(0, 0)
+    fetchShopifyPage(handle)
+      .then(page => { if (active) setResult({ handle, page }) })
+      .catch(() => { if (active) setResult({ handle, failed: true }) })
+    return () => { active = false }
+  }, [handle])
+
+  const loading = result.handle !== handle
+  const page = loading ? null : result.page
+  const usePage = page && (page.body?.trim() || !builtIn)
+
+  // Open this site's own links without reloading the page.
+  const followLink = event => {
+    const link = event.target.closest('a[href^="/"]')
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    navigate(link.getAttribute('href'))
+  }
+
+  useSeo(loading ? null
+    : usePage ? pageSeo(slug, page.title, page.body, page.seo)
+    : builtIn ? pageSeo(slug, ...builtIn)
+    : result.failed ? null : missingSeo('Page not found'))
+
+  let title; let body = null
+  if (usePage) {
+    title = page.title
+    body = <div className="page-body" onClick={followLink} dangerouslySetInnerHTML={{ __html: pageHtml(page.body || '', contact.whatsapp) }} />
+  } else if (builtIn) {
+    title = builtIn[0]
+    body = loading ? null : <p>{builtIn[1]}</p>
+  } else if (loading) {
+    title = 'Loading…'
+  } else {
+    title = result.failed ? 'This page could not be loaded' : 'Page not found'
+    body = <p>{result.failed ? 'Please check your connection and try again.' : 'The page you are looking for does not exist.'}</p>
+  }
+  return <div className="wrap"><div className="prose"><h1>{title}</h1>{body}</div></div>
+}

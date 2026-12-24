@@ -31,6 +31,8 @@ jobs:
         env:
           VITE_SHOPIFY_STORE_DOMAIN: ${{ vars.SHOPIFY_STORE_DOMAIN }}
           VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN: ${{ secrets.SHOPIFY_STOREFRONT_ACCESS_TOKEN }}
+          VITE_RAZORPAY_BACKEND_URL: ${{ vars.RAZORPAY_BACKEND_URL }}
+          VITE_RAZORPAY_KEY_ID: ${{ vars.RAZORPAY_KEY_ID }}
         run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

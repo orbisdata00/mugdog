@@ -1,37 +1,41 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart } from '../cart.jsx'
-import { createShopifyCheckout } from '../shopify.js'
+import { createRazorpayCheckout } from '../razorpay.js'
 import { money, thumb } from '../store.js'
 import { trackMetaEvent } from '../meta-pixel.js'
 export default function CartDrawer() {
   const { open, setOpen, lines, total, setQty } = useCart()
   const [checkingOut, setCheckingOut] = useState(false)
   const [checkoutError, setCheckoutError] = useState('')
+  const [checkoutNotice, setCheckoutNotice] = useState('')
   if (!open) return null
   const checkout = async () => {
     setCheckingOut(true)
     setCheckoutError('')
+    setCheckoutNotice('')
     try {
-      const checkoutUrl = await createShopifyCheckout(lines.map(line => ({
-        variantId: line.p.v.find(variant => variant.name === line.variant)?.id,
-        qty: line.qty,
-      })))
-      trackMetaEvent('InitiateCheckout', {
-        content_ids: lines.map(line => line.p.h),
-        content_type: 'product',
-        contents: lines.map(line => ({
-          id: line.p.h,
-          quantity: line.qty,
-          item_price: line.price,
-        })),
-        value: total,
-        currency: 'INR',
-        num_items: lines.reduce((quantity, line) => quantity + line.qty, 0),
+      const result = await createRazorpayCheckout(lines, {
+        onCheckoutStart: () => trackMetaEvent('InitiateCheckout', {
+          content_ids: lines.map(line => line.p.h),
+          content_type: 'product',
+          contents: lines.map(line => ({
+            id: line.p.h,
+            quantity: line.qty,
+            item_price: line.price,
+          })),
+          value: total,
+          currency: 'INR',
+          num_items: lines.reduce((quantity, line) => quantity + line.qty, 0),
+        }),
       })
-      window.location.assign(checkoutUrl)
+      if (result.status === 'paid') {
+        lines.forEach(line => setQty(line.k, 0))
+        setCheckoutNotice(`Payment confirmed. Your order number is ${result.orderId}.`)
+      }
     } catch (reason) {
-      setCheckoutError(reason instanceof Error ? reason.message : 'Unable to start Shopify checkout.')
+      setCheckoutError(reason instanceof Error ? reason.message : 'Unable to start Razorpay checkout.')
+    } finally {
       setCheckingOut(false)
     }
   }
@@ -40,7 +44,7 @@ export default function CartDrawer() {
     <aside className="drawer" aria-label="Cart">
       <header>Your cart <button onClick={() => setOpen(false)} aria-label="Close">✕</button></header>
       <div className="lines">
-        {!lines.length && <div className="empty">Your cart is empty.</div>}
+        {!lines.length && <div className="empty">{checkoutNotice || 'Your cart is empty.'}</div>}
         {lines.map(l => (
           <div className="line" key={l.k}>
             <img src={thumb(l.p.img[0], 160)} alt="" />

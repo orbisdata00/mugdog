@@ -10,3 +10,6 @@ release/
 /backend/.env.*
 /backend/node_modules/
 /backend/.local-checkout-store.json
+
+# Private backend order data
+/backend/orders/

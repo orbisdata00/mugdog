@@ -29,12 +29,22 @@ export default function CartDrawer() {
           num_items: lines.reduce((quantity, line) => quantity + line.qty, 0),
         }),
       })
-      if (result.status === 'paid') {
+      const ref = result.shopifyOrderName ? `Order ${result.shopifyOrderName}` : `Reference ${result.orderId}`
+      if (result.status === 'confirmed') {
+        // Cart is cleared only once the server has verified payment and created the Shopify order.
         lines.forEach(line => setQty(line.k, 0))
-        setCheckoutNotice(`Payment confirmed. Your order number is ${result.orderId}.`)
+        setCheckoutNotice(result.cod
+          ? `Order placed with Cash on Delivery. ${ref}.`
+          : `Payment confirmed and order placed. ${ref}.`)
+      } else if (result.status === 'processing') {
+        setCheckoutError(`We received your ${result.cod ? 'COD order' : 'payment'} and are finalising your order (${ref}). Please do not pay again; you will receive a confirmation shortly.`)
+      } else if (result.status === 'review') {
+        setCheckoutError(`We received your payment, but the order needs a quick manual check (${ref}). Please do not pay again; we will contact you.`)
+      } else if (result.status === 'failed') {
+        setCheckoutError('The payment failed. No money was taken for this order; you can try again.')
       }
     } catch (reason) {
-      setCheckoutError(reason instanceof Error ? reason.message : 'Unable to start Razorpay checkout.')
+      setCheckoutError(reason instanceof Error ? reason.message : 'Unable to start checkout.')
     } finally {
       setCheckingOut(false)
     }

@@ -1,1 +1,1 @@
-{"name":"mugdog-razorpay-api","version":"1.0.0","type":"module","private":true,"engines":{"node":">=20"},"scripts":{"start":"node server.js"}}
+{"name":"mugdog-razorpay-api","version":"1.0.0","type":"module","private":true,"engines":{"node":">=20"},"scripts":{"start":"node server.js","test":"node --test test/checkout.test.mjs"}}

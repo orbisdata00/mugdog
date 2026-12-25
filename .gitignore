@@ -13,3 +13,5 @@ release/
 
 # Private backend order data
 /backend/orders/
+!/backend/.env.example
+/backend/coupons.json

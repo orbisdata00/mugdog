@@ -10,7 +10,7 @@ React + Vite client-preview storefront modelled on the Shopify "Local" theme lay
 - The Pages preview uses the bundled catalog in `src/data/products.json`, so it needs no Shopify credentials or API access. It shows the exported product data and is intended for client review.
 - GitHub Pages is configured to publish at `https://mugdog.in/` using `public/CNAME`. Configure the domain's DNS to point to GitHub Pages in your DNS provider, and set the repository Pages source to **GitHub Actions**.
 - To load live product data, set `VITE_SHOPIFY_STORE_DOMAIN` to the Shopify `.myshopify.com` domain and `VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN` in `.env.local` (see `.env.example`). For GitHub Pages and server deploys, add the GitHub Actions variable `SHOPIFY_STORE_DOMAIN` and secret `SHOPIFY_STOREFRONT_ACCESS_TOKEN`, then redeploy. The public website domain `mugdog.in` is configured with the hosting provider, not as the Shopify API domain. Use only a public Storefront API token, never an Admin API token or app secret.
-- Checkout uses Razorpay Magic Checkout instead of Shopify checkout. Set `VITE_RAZORPAY_BACKEND_URL` to the backend API origin and `VITE_RAZORPAY_KEY_ID` to the public Razorpay key ID. For GitHub Actions builds, configure repository variables `RAZORPAY_BACKEND_URL` and `RAZORPAY_KEY_ID`. The backend must implement `POST /api/razorpay/orders` and `POST /api/razorpay/verify` as described below; keep the Razorpay key secret on that backend only. Magic Checkout must be enabled for the Razorpay account.
+- Checkout uses Razorpay Magic Checkout instead of Shopify checkout. Set `VITE_RAZORPAY_BACKEND_URL` to the backend API origin and `VITE_RAZORPAY_KEY_ID` to the public Razorpay key ID (it must be the same key the backend uses). For GitHub Actions builds, configure repository variables `RAZORPAY_BACKEND_URL` and `RAZORPAY_KEY_ID`. Keep the Razorpay key secret on the backend only.
 - Products, descriptions, tags, images, availability, prices, and variant IDs load from Shopify when those settings are present. Without them, the app uses the bundled catalog for preview; Shopify checkout requires live Shopify product variants.
 - Colours / fonts / radius: `src/theme.css` (`:root` tokens at the top).
 - Menus, homepage, announcement, contact details, chips, product texts and custom CSS come from Shopify admin (menus `mugdog-main-menu` and `mugdog-footer`, metaobject `mugdog_site` / `main`). The built-in fallbacks are in `src/site.js` and `src/store.js`.
@@ -19,23 +19,11 @@ React + Vite client-preview storefront modelled on the Shopify "Local" theme lay
 - Always build with `.env.local` in place. Without it the build silently uses the bundled preview catalog.
 - The CSV export and `npm run data` script remain available for updating the bundled preview catalog.
 - Collection filters are derived from product types, tags, and prices (Mugs, Beer Mugs, Tote Bags, Couple, Rakhi, Father's Day, Under ₹299…).
-- Cart is saved in localStorage. Checkout creates a Razorpay order through the backend, opens Razorpay Magic Checkout, verifies the payment through the backend, then empties the cart only after verification succeeds.
+- Cart is saved in localStorage. Checkout creates a Razorpay order through the backend, opens Razorpay Magic Checkout, and empties the cart only after the backend has verified the payment and created the Shopify order.
 
-### Razorpay backend contract
+### Razorpay Magic Checkout
 
-The frontend sends product handles, Shopify variant IDs and quantities to `POST /api/razorpay/orders`:
-
-```json
-{
-  "items": [
-    { "productHandle": "example-mug", "variantId": "gid://shopify/ProductVariant/123", "quantity": 1 }
-  ]
-}
-```
-
-The backend must validate the items and calculate prices from trusted catalog data (never trust browser-supplied prices). It creates a Razorpay order in INR, including the Magic Checkout `line_items_total` in paise, and returns the Razorpay order object, for example `{ "id": "order_...", "amount": 25000, "currency": "INR" }`. The frontend passes that order to Razorpay Checkout.js.
-
-After payment, the frontend posts `{ "razorpay_order_id": "...", "razorpay_payment_id": "...", "razorpay_signature": "..." }` to `POST /api/razorpay/verify`. The backend must verify the Razorpay signature using its private key secret and respond with `{ "verified": true }` only after successful verification. Keep the Razorpay key secret and all signature verification server-side; never expose them as `VITE_` variables. Configure CORS on the API for the storefront origin.
+Checkout opens **Razorpay Magic Checkout** (`magic-checkout.js`, `one_click_checkout: true`). There is no Standard Checkout fallback: if Magic Checkout is not active, the customer sees an error. The backend in `backend/` prices the cart from Shopify, creates the Magic Checkout order (`line_items_total` + `line_items`), serves the shipping and coupon APIs that Razorpay calls, verifies payments and creates the Shopify order exactly once. Setup, Razorpay Dashboard configuration, deployment and rollback: see [backend/README.md](backend/README.md).
 
 ## Deploying mugdog.in
 

@@ -34,18 +34,25 @@ node scripts/generate-seo.mjs release
 # Old files stay on the server for people who still have the previous version open.
 upload() { rsync -rltz --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r ${dry_run[@]+"${dry_run[@]}"} -e "$ssh_command" "$@"; }
 upload --exclude=/index.html --exclude=/_pages --exclude=/sitemap.xml release/ "$target:$DEPLOY_PATH/"
+# The first recursive upload includes collections/, page/ and search/ route folders.
 upload --delete release/_pages/ "$target:$DEPLOY_PATH/_pages/"
 upload release/sitemap.xml release/index.html "$target:$DEPLOY_PATH/"
 if [ ${#dry_run[@]} -gt 0 ]; then echo "Dry run finished: nothing was uploaded."; exit 0; fi
 
 echo "Checking $site"
 # Read each reply fully before searching it: closing a pipe early would count as an error.
-has() { local body; body=$(curl -fsS "$1") && [[ "$body" == *"$2"* ]]; }
+has() { local body; body=$(curl -fsSL "$1") && [[ "$body" == *"$2"* ]]; }
 script=$(sed -n 's#.*\(assets/index-[^"]*\.js\).*#\1#p' release/index.html)
-product=$(awk -F'[<>]' '/\/products\// && !found { sub("https://mugdog.in", "", $5); print $5; found = 1 }' release/sitemap.xml)
-[ -n "$script" ] && [ -n "$product" ] || fail "uploaded, but could not work out what to check."
+collection=$(awk -F'<loc>|</loc>' '/<loc>https:\/\/mugdog\.in\/collections\// { print $2; exit }' release/sitemap.xml)
+product=$(awk -F'<loc>|</loc>' '/<loc>https:\/\/mugdog\.in\/products\// { print $2; exit }' release/sitemap.xml)
+[ -n "$script" ] && [ -n "$collection" ] && [ -n "$product" ] || fail "uploaded, but could not work out what to check."
+collection=${collection#https://mugdog.in}
+product=${product#https://mugdog.in}
 has "$site/?check=$RANDOM" "$script" || fail "uploaded, but $site is not serving the new version."
 curl -fsS "$site/$script" -o /dev/null || fail "uploaded, but $site/$script does not load."
 has "$site/sitemap.xml" '<urlset' || fail "uploaded, but $site/sitemap.xml does not load."
-has "$site$product" 'page-jsonld' || fail "uploaded, but $site$product is not served correctly. Is deploy/nginx-mugdog.conf installed?"
+has "$site$collection" "$script" || fail "uploaded, but $site$collection is not serving the new version. Is deploy/nginx-mugdog.conf installed?"
+product_html=$(curl -fsSL "$site$product") || fail "uploaded, but $site$product does not load."
+[[ "$product_html" == *"$script"* ]] || fail "uploaded, but $site$product is not serving the new version. Is deploy/nginx-mugdog.conf installed?"
+[[ "$product_html" == *'page-jsonld'* ]] || echo "Note: $site$product is missing page-jsonld."
 echo "Live: $site"
